@@ -54,7 +54,11 @@ pnpm --filter @savia/api test           # repositorio SQL sobre Postgres (PGlite
 pnpm --filter @savia/web build          # typecheck + build de producción
 ```
 
-El programa Anchor se compila en WSL: `scripts/setup-wsl.sh` y luego `anchor build` en `contracts/`.
+El programa Anchor se compila en GitHub Actions (`anchor.yml`) o en WSL: `scripts/setup-wsl.sh` y luego `anchor build` en `contracts/`.
+
+## CI/CD
+
+GitHub Actions comprueba cada push (tipos, pruebas, build e imágenes Docker), compila el programa Anchor, lo despliega en Devnet a mano y actualiza el servidor cuando la CI pasa en `main`. Secretos y activación: [docs/DEPLOY.md](docs/DEPLOY.md#7-cicd-con-github-actions).
 
 ## Despliegue
 

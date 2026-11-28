@@ -67,10 +67,38 @@ docker image prune -f
 
 ## 6. Activar Solana Devnet
 
-1. Compila y despliega el programa (en WSL o Linux): `cd contracts && anchor build && anchor deploy --provider.cluster devnet`. Necesitas un keypair de despliegue con SOL de Devnet.
+1. Compila y despliega el programa con GitHub Actions (sección 7) o en WSL/Linux: `cd contracts && anchor build && anchor deploy --provider.cluster devnet`. Necesitas un keypair de despliegue con SOL de Devnet.
 2. Crea o elige el mint de prueba (token propio o USDC de Devnet de Circle).
 3. Pon `SOLANA_PROGRAM_ID` y `SOLANA_MINT` en `api.env` y los `VITE_SOLANA_*` en `web.env`; reconstruye.
 4. Cuando todo funcione, `REQUIRE_ONCHAIN=true` hace que la API rechace pasos de dinero sin firma.
+
+## 7. CI/CD con GitHub Actions
+
+| Flujo | Cuándo corre | Qué hace |
+| --- | --- | --- |
+| `ci.yml` | cada push y PR | typecheck, pruebas del dominio y de la API, build de la web e imágenes Docker |
+| `anchor.yml` | cambios en `contracts/` o a mano | `anchor build` y artefacto `savia-program` (`.so`, IDL y tipos) |
+| `devnet.yml` | solo a mano | compila y despliega el programa en Devnet |
+| `deploy.yml` | tras una CI verde en `main` | SSH al servidor, trae ese commit y `docker compose up -d --build` |
+
+Se configuran en **Settings → Secrets and variables → Actions**. Ningún secreto va en el repositorio.
+
+**Devnet** (secretos):
+
+- `SOLANA_PROGRAM_KEYPAIR`: el contenido de `contracts/target/deploy/savia-keypair.json` (su dirección debe ser el `declare_id!` del programa). Guarda una copia fuera del proyecto: si se pierde, el programa no se puede actualizar.
+- `DEVNET_DEPLOYER_KEYPAIR`: la wallet que paga el despliegue. Sin la CLI de Solana:
+  ```bash
+  node scripts/solana-keypair.mjs new ~/.config/solana/savia-deployer.json
+  ```
+  Pide SOL de Devnet para la dirección que imprime en https://faucet.solana.com (unos 2–4 SOL según el tamaño del programa).
+
+**Servidor** (apagado hasta que `DEPLOY_ENABLED=true`):
+
+- Variables: `DEPLOY_ENABLED`, `DEPLOY_PATH` (ruta absoluta del repo clonado en el servidor), `DEPLOY_PORT` (opcional).
+- Secretos: `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_SSH_KEY` (una clave exclusiva para desplegar, autorizada en `~/.ssh/authorized_keys`) y `DEPLOY_KNOWN_HOSTS` (`ssh-keyscan -H <host>`).
+- El usuario debe poder usar Docker sin `sudo` y tener `deploy/env/api.env` y `deploy/env/web.env` ya creados (pasos 2 y 3).
+
+En los entornos `devnet` y `production` de GitHub puedes exigir aprobación manual antes de cada despliegue.
 
 ## Seguridad del despliegue
 
