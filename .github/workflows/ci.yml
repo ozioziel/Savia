@@ -1,0 +1,80 @@
+# Integración continua: tipos, pruebas, build de la web e imágenes Docker en cada push y PR.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Tipos, pruebas y build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      # La versión de pnpm sale de "packageManager" en package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Pruebas del dominio
+        run: pnpm --filter @savia/domain test
+
+      - name: Pruebas de la API (Postgres con PGlite + E2E HTTP)
+        run: pnpm --filter @savia/api test
+
+      - name: Build de la web
+        run: pnpm --filter @savia/web build
+
+  docker:
+    name: Imágenes Docker
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Validar docker-compose.prod.yml
+        run: |
+          cp deploy/env/api.env.example deploy/env/api.env
+          docker compose -f docker-compose.prod.yml --env-file deploy/env/web.env.example config --quiet
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Imagen de la API
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          push: false
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      - name: Imagen de la web
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
