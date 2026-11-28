@@ -26,7 +26,7 @@ jobs:
     name: Desplegar en Devnet
     needs: build
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 45
     environment:
       name: devnet
       url: https://explorer.solana.com/address/FfBTxM2CKtApKyxTdmtriC8si877wJvGPoMC2KAMoXRt?cluster=devnet
@@ -98,12 +98,43 @@ jobs:
           fi
           echo "Saldo para desplegar: $(solana balance)"
 
-      - name: Desplegar
+      # Un despliegue cortado deja un buffer con SOL a nombre de la wallet: se recupera aquí.
+      - name: Recuperar buffers de intentos anteriores
+        env:
+          RPC: ${{ secrets.SOLANA_RPC_URL || 'https://api.devnet.solana.com' }}
         run: |
-          solana program deploy artifact/deploy/savia.so \
-            --program-id "$KEYS/program.json" \
-            --use-rpc \
-            --max-sign-attempts 50
+          solana program close --buffers --url "$RPC" --recipient "$(solana address)" \
+            || echo "::warning::No se pudieron cerrar buffers anteriores; se sigue con el saldo actual."
+          echo "Saldo para desplegar: $(solana balance --url "$RPC")"
+
+      # Escribir ~270 transacciones en el RPC público puede atascarse sin dar error.
+      # Cada intento tiene tiempo límite y reutiliza el mismo buffer, así que continúa
+      # donde quedó el anterior. Primero por TPU y después por RPC.
+      # Opcional: el secreto SOLANA_RPC_URL (p. ej. Helius) hace todo más rápido.
+      - name: Desplegar
+        timeout-minutes: 30
+        env:
+          RPC: ${{ secrets.SOLANA_RPC_URL || 'https://api.devnet.solana.com' }}
+        run: |
+          solana-keygen new --no-bip39-passphrase --silent --force -o "$KEYS/buffer.json" > /dev/null
+          echo "Buffer de este despliegue: $(solana address -k "$KEYS/buffer.json")"
+          for intento in 1 2 3; do
+            modo=""
+            [ "$intento" -gt 1 ] && modo="--use-rpc"
+            echo "Intento $intento ${modo:+(por RPC)}"
+            if timeout 8m solana program deploy artifact/deploy/savia.so \
+                --url "$RPC" \
+                --program-id "$KEYS/program.json" \
+                --buffer "$KEYS/buffer.json" \
+                --with-compute-unit-price 50000 \
+                --max-sign-attempts 100 \
+                $modo; then
+              exit 0
+            fi
+            echo "::warning::El intento $intento no terminó; se reintenta con el mismo buffer."
+          done
+          echo "::error::No se pudo desplegar tras 3 intentos. El buffer queda a tu nombre y se recupera en la próxima ejecución."
+          exit 1
 
       - name: Resumen
         run: |
