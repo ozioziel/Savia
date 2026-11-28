@@ -1,0 +1,102 @@
+# Despliegue continuo: cuando la CI pasa en main, entra por SSH al servidor,
+# trae ese mismo commit y reconstruye con Docker Compose (ver docs/DEPLOY.md).
+#
+# Está apagado hasta que crees la variable DEPLOY_ENABLED=true.
+# Variables (Settings → Secrets and variables → Actions → Variables):
+#   DEPLOY_ENABLED  true para activar
+#   DEPLOY_PATH     ruta absoluta del repo en el servidor, p. ej. /home/ubuntu/savia
+#   DEPLOY_PORT     puerto SSH (opcional, 22 por defecto)
+# Secretos:
+#   DEPLOY_HOST, DEPLOY_USER, DEPLOY_SSH_KEY (clave privada solo para desplegar),
+#   DEPLOY_KNOWN_HOSTS (salida de: ssh-keyscan -H <host>)
+
+name: Desplegar en el servidor
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Docker Compose en el servidor
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment:
+      name: production
+      url: https://savia.oziel.dev
+    env:
+      DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Preparar SSH
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$SSH_KEY" ] || [ -z "$SSH_KNOWN_HOSTS" ]; then
+            echo "::error::Faltan los secretos DEPLOY_SSH_KEY o DEPLOY_KNOWN_HOSTS."
+            exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          umask 077
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Actualizar y reconstruir
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_USER" ] || [ -z "$DEPLOY_PATH" ]; then
+            echo "::error::Faltan DEPLOY_HOST, DEPLOY_USER o la variable DEPLOY_PATH."
+            exit 1
+          fi
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" \
+            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" bash -s -- "$DEPLOY_PATH" "$DEPLOY_SHA" <<'REMOTE'
+          set -euo pipefail
+          cd "$1"
+          for f in deploy/env/api.env deploy/env/web.env; do
+            [ -f "$f" ] || { echo "Falta $f en el servidor (ver docs/DEPLOY.md)."; exit 1; }
+          done
+          git fetch --quiet origin main
+          git checkout --quiet main
+          git merge --ff-only "$2"
+          compose="docker compose -f docker-compose.prod.yml --env-file deploy/env/web.env"
+          $compose up -d --build --remove-orphans
+          docker image prune -f > /dev/null
+          port="$(grep -E '^SAVIA_WEB_PORT=' deploy/env/web.env | cut -d= -f2 || true)"
+          port="${port:-8081}"
+          for _ in $(seq 1 30); do
+            if curl -fsS "http://127.0.0.1:$port/api/health" > /dev/null; then
+              echo "Savia responde en 127.0.0.1:$port con el commit $2."
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "La API no respondió a tiempo."
+          $compose ps
+          exit 1
+          REMOTE
+
+      - name: Borrar la clave SSH
+        if: always()
+        run: rm -f ~/.ssh/deploy_key
