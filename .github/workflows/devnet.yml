@@ -1,0 +1,103 @@
+# Despliega (o actualiza) el programa `savia` en Solana Devnet. Solo se lanza a mano:
+# Actions → «Desplegar programa en Devnet» → Run workflow.
+#
+# Secretos necesarios (Settings → Secrets and variables → Actions):
+#   SOLANA_PROGRAM_KEYPAIR   contenido de contracts/target/deploy/savia-keypair.json
+#   DEVNET_DEPLOYER_KEYPAIR  keypair de la wallet que paga el despliegue (con SOL de Devnet)
+
+name: Desplegar programa en Devnet
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: devnet-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/anchor.yml
+    secrets: inherit
+
+  deploy:
+    name: Desplegar en Devnet
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment:
+      name: devnet
+      url: https://explorer.solana.com/address/FfBTxM2CKtApKyxTdmtriC8si877wJvGPoMC2KAMoXRt?cluster=devnet
+    env:
+      SOLANA_VERSION: v3.1.14
+      PROGRAM_ID: FfBTxM2CKtApKyxTdmtriC8si877wJvGPoMC2KAMoXRt
+      KEYS: ${{ github.workspace }}/../keys
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: savia-program
+          path: artifact
+
+      - name: Caché de Solana CLI
+        id: solana
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/solana
+          key: solana-cli-${{ runner.os }}-${{ env.SOLANA_VERSION }}
+
+      - name: Instalar Solana CLI
+        if: steps.solana.outputs.cache-hit != 'true'
+        run: sh -c "$(curl -sSfL "https://release.anza.xyz/${SOLANA_VERSION}/install")"
+
+      - name: Preparar keypairs
+        env:
+          DEPLOYER_KEYPAIR: ${{ secrets.DEVNET_DEPLOYER_KEYPAIR }}
+          PROGRAM_KEYPAIR: ${{ secrets.SOLANA_PROGRAM_KEYPAIR }}
+        run: |
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+          if [ -z "$DEPLOYER_KEYPAIR" ] || [ -z "$PROGRAM_KEYPAIR" ]; then
+            echo "::error::Faltan los secretos DEVNET_DEPLOYER_KEYPAIR o SOLANA_PROGRAM_KEYPAIR."
+            exit 1
+          fi
+          install -m 700 -d "$KEYS"
+          umask 077
+          printf '%s' "$DEPLOYER_KEYPAIR" > "$KEYS/deployer.json"
+          printf '%s' "$PROGRAM_KEYPAIR" > "$KEYS/program.json"
+          actual="$(solana address -k "$KEYS/program.json")"
+          if [ "$actual" != "$PROGRAM_ID" ]; then
+            echo "::error::SOLANA_PROGRAM_KEYPAIR es de $actual, no de $PROGRAM_ID."
+            exit 1
+          fi
+          solana config set --url devnet --keypair "$KEYS/deployer.json" > /dev/null
+          bytes="$(stat -c%s artifact/deploy/savia.so)"
+          echo "Paga el despliegue: $(solana address)"
+          echo "Saldo: $(solana balance)"
+          echo "Renta aproximada del programa ($bytes bytes): $(solana rent "$bytes" | head -1)"
+
+      - name: Desplegar
+        run: |
+          solana program deploy artifact/deploy/savia.so \
+            --program-id "$KEYS/program.json" \
+            --use-rpc \
+            --max-sign-attempts 50
+
+      - name: Resumen
+        run: |
+          {
+            echo "### Programa en Devnet"
+            echo "[\`$PROGRAM_ID\`](https://explorer.solana.com/address/$PROGRAM_ID?cluster=devnet)"
+            echo '```'
+            solana program show "$PROGRAM_ID"
+            echo '```'
+            echo "Pon \`SOLANA_PROGRAM_ID=$PROGRAM_ID\` en api.env y \`VITE_SOLANA_PROGRAM_ID=$PROGRAM_ID\` en web.env."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar keypairs del runner
+        if: always()
+        run: rm -rf "$KEYS"
