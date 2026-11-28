@@ -1,0 +1,114 @@
+@import "tailwindcss";
+/* Solo subconjuntos latinos: la interfaz es español/inglés (sin glifos japoneses). */
+@import "@fontsource/shippori-mincho-b1/latin-500.css";
+@import "@fontsource/shippori-mincho-b1/latin-700.css";
+@import "@fontsource/shippori-mincho-b1/latin-ext-500.css";
+@import "@fontsource/shippori-mincho-b1/latin-ext-700.css";
+@import "@fontsource/zen-kaku-gothic-new/latin-400.css";
+@import "@fontsource/zen-kaku-gothic-new/latin-500.css";
+@import "@fontsource/zen-kaku-gothic-new/latin-700.css";
+@import "@fontsource/zen-kaku-gothic-new/latin-ext-400.css";
+@import "@fontsource/zen-kaku-gothic-new/latin-ext-500.css";
+@import "@fontsource/zen-kaku-gothic-new/latin-ext-700.css";
+
+/*
+  Mundo de Savia: jardín de té en una mañana de neblina · papel washi · madera · linterna · vapor.
+  Tema claro y sereno: papel para leer, madera para la tinta, ámbar como savia y un bermellón
+  muy medido para lo que está vivo. Los componentes usan SOLO nombres de rol.
+  Contrastes medidos (WCAG) en docs/diseno.md.
+*/
+@theme {
+  /* Paleta cruda del mundo */
+  --color-sumi: #181714;
+  --color-kuri: #30251c;
+  --color-take: #76583a;
+  --color-suna: #c3aa86;
+  --color-washi: #e6dfd2;
+  --color-mizu: #788f8b;
+  --color-kiri: #a9b6b3;
+  --color-sakura: #e3a9b2;
+  --color-savia: #e3a857;
+  --color-shu: #b5462e;
+
+  /* Roles */
+  --color-fondo: #f3eee5;            /* papel claro: suelo de la app */
+  --color-superficie: #fbf8f2;       /* paneles de lectura */
+  --color-superficie-2: #f1eadf;     /* campos, filas */
+  --color-texto: #2c2219;            /* 13.5:1 sobre fondo */
+  --color-texto-2: #5e5246;          /* 6.6:1 */
+  --color-acento-texto: #8a5a24;     /* ámbar profundo para texto: 5.1:1 */
+  --color-accion: var(--color-savia);/* fondo de botón primario; texto kuri 7.4:1 */
+  --color-accion-hover: #eab567;
+  --color-vivo: var(--color-shu);    /* avisos y lo que está activo: 4.7:1 */
+  --color-confirmado: #3e5a55;       /* 6.5:1 */
+  --color-alerta: #9b3d2e;           /* 5.9:1 */
+  --color-borde: rgb(48 37 28 / 0.12);
+  --color-borde-fuerte: rgb(48 37 28 / 0.22);
+
+  --font-display: "Shippori Mincho B1", "Hiragino Mincho ProN", Georgia, serif;
+  --font-sans: "Zen Kaku Gothic New", system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
+
+  --radius-panel: 20px;
+  --radius-control: 12px;
+
+  /* Lo que provoca la persona es rápido; lo ambiental, lento. */
+  --ease-brisa: cubic-bezier(.22, .8, .25, 1);
+  --ease-shoji: cubic-bezier(.65, 0, .35, 1);
+}
+
+@layer base {
+  html { color-scheme: light; scroll-padding-top: 88px; }
+  body {
+    background: var(--color-fondo);
+    color: var(--color-texto);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; letter-spacing: -0.005em; }
+  :focus-visible { outline: 2px solid var(--color-acento-texto); outline-offset: 3px; border-radius: 6px; }
+  .tabular { font-variant-numeric: tabular-nums; }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 44px; padding: 0 1.2rem; border-radius: 999px;
+    font-weight: 500; letter-spacing: .01em;
+    transition: transform 180ms var(--ease-brisa), background-color 180ms, color 180ms, border-color 180ms, box-shadow 180ms;
+  }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: scale(.98); }
+  .btn:disabled { opacity: .45; pointer-events: none; }
+  .btn-primario { background: var(--color-accion); color: var(--color-kuri); box-shadow: 0 8px 20px -10px rgb(186 120 40 / .7); }
+  .btn-primario:hover { background: var(--color-accion-hover); box-shadow: 0 12px 26px -12px rgb(186 120 40 / .8); }
+  .btn-sereno { border: 1px solid var(--color-borde-fuerte); color: var(--color-texto); background: rgb(255 255 255 / .35); }
+  .btn-sereno:hover { border-color: var(--color-acento-texto); color: var(--color-acento-texto); }
+  .btn-tinta { background: var(--color-kuri); color: var(--color-superficie); }
+  .btn-tinta:hover { background: #45362a; }
+
+  /* Panel de lectura sólido (formularios, pagos, datos). */
+  .panel {
+    background: var(--color-superficie); color: var(--color-texto);
+    border-radius: var(--radius-panel); border: 1px solid var(--color-borde);
+    box-shadow: 0 24px 50px -32px rgb(48 37 28 / .45);
+  }
+  /* Panel sobre la escena: papel translúcido, solo donde hay un mundo detrás. */
+  .panel-velo {
+    background: rgb(251 248 242 / .78); color: var(--color-texto);
+    border: 1px solid rgb(255 255 255 / .7); border-radius: var(--radius-panel);
+    box-shadow: 0 24px 50px -30px rgb(48 37 28 / .5);
+    backdrop-filter: blur(16px) saturate(1.15);
+  }
+  @supports not (backdrop-filter: blur(1px)) { .panel-velo { background: rgb(251 248 242 / .97); } }
+
+  .eyebrow {
+    font-size: 12px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase;
+    display: inline-flex; align-items: center; gap: .6rem; color: var(--color-acento-texto);
+  }
+  .eyebrow::before { content: ""; width: 22px; height: 1px; background: currentColor; opacity: .7; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
