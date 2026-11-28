@@ -1,0 +1,135 @@
+# Compila el programa Anchor `savia` en Linux (sin WSL ni espacio en tu disco)
+# y publica el .so y el IDL como artefacto descargable.
+# También lo reutiliza devnet.yml antes de desplegar.
+
+name: Programa Anchor
+
+on:
+  push:
+    branches: [main]
+    paths: ["contracts/**", ".github/workflows/anchor.yml"]
+  pull_request:
+    paths: ["contracts/**", ".github/workflows/anchor.yml"]
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # Mismas versiones que contracts/Cargo.lock (anchor-lang 1.2.2, agave 3.1.14).
+  SOLANA_VERSION: v3.1.14
+  ANCHOR_VERSION: 1.2.2
+  PROGRAM_ID: FfBTxM2CKtApKyxTdmtriC8si877wJvGPoMC2KAMoXRt
+
+jobs:
+  build:
+    name: anchor build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+        working-directory: contracts
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Dependencias del sistema
+        working-directory: .
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends pkg-config libudev-dev libssl-dev protobuf-compiler
+
+      - name: Rust (rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustc --version
+
+      - name: Caché de Solana y Anchor
+        id: tools
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/solana
+            ~/.cache/solana
+            ~/.avm
+            ~/.cargo/bin/avm
+            ~/.cargo/bin/anchor
+          key: tools-${{ runner.os }}-solana-${{ env.SOLANA_VERSION }}-anchor-${{ env.ANCHOR_VERSION }}
+
+      - name: Instalar Solana CLI y Anchor
+        if: steps.tools.outputs.cache-hit != 'true'
+        # Fuera de contracts/ para usar el Rust estable del runner al compilar avm.
+        working-directory: ${{ runner.temp }}
+        run: |
+          sh -c "$(curl -sSfL "https://release.anza.xyz/${SOLANA_VERSION}/install")"
+          cargo install --git https://github.com/solana-foundation/anchor --tag "v${ANCHOR_VERSION}" avm --locked --force
+          avm install "$ANCHOR_VERSION"
+
+      - name: Activar herramientas
+        run: |
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.local/share/solana/install/active_release/bin:$PATH"
+          avm use "$ANCHOR_VERSION"
+          solana --version
+          anchor --version
+
+      - name: Caché de Cargo
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: contracts -> target
+
+      - name: Keypair del programa
+        env:
+          PROGRAM_KEYPAIR: ${{ secrets.SOLANA_PROGRAM_KEYPAIR }}
+        run: |
+          mkdir -p target/deploy
+          if [ -z "$PROGRAM_KEYPAIR" ]; then
+            echo "::warning::Falta el secreto SOLANA_PROGRAM_KEYPAIR: se compila con un keypair temporal."
+            exit 0
+          fi
+          (umask 077; printf '%s' "$PROGRAM_KEYPAIR" > target/deploy/savia-keypair.json)
+          actual="$(solana address -k target/deploy/savia-keypair.json)"
+          if [ "$actual" != "$PROGRAM_ID" ]; then
+            echo "::error::El secreto SOLANA_PROGRAM_KEYPAIR es de $actual y el programa declara $PROGRAM_ID."
+            exit 1
+          fi
+
+      - name: anchor build
+        run: anchor build
+
+      - name: Pruebas del programa
+        run: |
+          if compgen -G "programs/savia/tests/*.rs" > /dev/null; then
+            cargo test -p savia
+          else
+            echo "::notice::Aún no hay pruebas en contracts/programs/savia/tests."
+          fi
+
+      - name: Resumen
+        run: |
+          so=target/deploy/savia.so
+          {
+            echo "### Programa compilado"
+            echo "| | |"
+            echo "| --- | --- |"
+            echo "| Program ID | \`$PROGRAM_ID\` |"
+            echo "| Tamaño | $(du -h "$so" | cut -f1) |"
+            echo "| SHA-256 | \`$(sha256sum "$so" | cut -d' ' -f1)\` |"
+            echo "| Anchor / Solana | $ANCHOR_VERSION / $SOLANA_VERSION |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # Solo el binario y el IDL: el keypair nunca sale del runner.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: savia-program
+          path: |
+            contracts/target/deploy/savia.so
+            contracts/target/idl/savia.json
+            contracts/target/types/savia.ts
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Borrar el keypair del runner
+        if: always()
+        run: rm -f target/deploy/*-keypair.json
