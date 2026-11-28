@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="14" fill="#181714"/>
+  <!-- Una gota de savia que nace de una veta -->
+  <path d="M32 12c7 11 12 18 12 25a12 12 0 0 1-24 0c0-7 5-14 12-25z" fill="#D49A4E"/>
+  <path d="M32 24v26" stroke="#30251C" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M32 36l-6-5M32 43l6-5" stroke="#30251C" stroke-width="2.4" stroke-linecap="round"/>
+</svg>
