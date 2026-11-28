@@ -21,6 +21,9 @@ env:
   SOLANA_VERSION: v3.1.14
   ANCHOR_VERSION: 1.2.2
   PROGRAM_ID: FfBTxM2CKtApKyxTdmtriC8si877wJvGPoMC2KAMoXRt
+  # Anchor 1.2.2 compila para SBPF v3 por defecto, pero Devnet aún no lo admite
+  # (activas: v0, v1 y v2). Se compila para v2 hasta que v3 esté activa.
+  ANCHOR_BUILD_SBF_ARCH: v2
 
 jobs:
   build:
@@ -110,7 +113,15 @@ jobs:
           fi
 
       - name: anchor build
-        run: anchor build
+        run: |
+          anchor build
+          # La versión SBPF va en e_flags de la cabecera ELF (offset 48).
+          sbpf="v$(od -An -tu4 -j48 -N4 target/deploy/savia.so | tr -d ' ')"
+          if [ "$sbpf" != "$ANCHOR_BUILD_SBF_ARCH" ]; then
+            echo "::error::savia.so es SBPF $sbpf y se esperaba $ANCHOR_BUILD_SBF_ARCH."
+            exit 1
+          fi
+          echo "savia.so compilado para SBPF $sbpf"
 
       - name: Pruebas del programa
         run: |
@@ -130,7 +141,7 @@ jobs:
             echo "| Program ID | \`$PROGRAM_ID\` |"
             echo "| Tamaño | $(du -h "$so" | cut -f1) |"
             echo "| SHA-256 | \`$(sha256sum "$so" | cut -d' ' -f1)\` |"
-            echo "| Anchor / Solana | $ANCHOR_VERSION / $SOLANA_VERSION |"
+            echo "| Anchor / Solana / SBPF | $ANCHOR_VERSION / $SOLANA_VERSION / $ANCHOR_BUILD_SBF_ARCH |"
           } >> "$GITHUB_STEP_SUMMARY"
 
       # Solo el binario y el IDL: el keypair nunca sale del runner.
