@@ -1,0 +1,30 @@
+node_modules/
+dist/
+.vite/
+*.log
+.DS_Store
+
+# Secretos: nunca al repositorio
+.env
+.env.*
+!.env.example
+*.keypair.json
+id.json
+
+# Anchor / Rust
+contracts/target/
+contracts/.anchor/
+contracts/test-ledger/
+
+# Herramientas locales
+.claude/settings.local.json
+Savia_planeacion.zip
+
+# Variables reales de despliegue (solo existen en el servidor)
+deploy/env/*.env
+!deploy/env/*.env.example
+
+*.zip
+*.tsbuildinfo
+.claude/
+planeacion/

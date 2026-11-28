@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/.vite
+**/.env
+**/.env.*
+!**/.env.example
+deploy/env/*.env
+contracts/target
+contracts/.anchor
+planeacion
+Savia_planeacion.zip
+.claude
+*.log
+.git

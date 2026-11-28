@@ -1,0 +1,14 @@
+{
+  "name": "savia",
+  "private": true,
+  "description": "Savia: ahorra con calma, construye con propósito.",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @savia/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck"
+  }
+}
