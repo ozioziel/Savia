@@ -47,7 +47,7 @@ jobs:
 
       - name: Caché de Solana y Anchor
         id: tools
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.local/share/solana
@@ -61,10 +61,15 @@ jobs:
         if: steps.tools.outputs.cache-hit != 'true'
         # Fuera de contracts/ para usar el Rust estable del runner al compilar avm.
         working-directory: ${{ runner.temp }}
+        env:
+          # avm verifica la procedencia del binario con la API de GitHub; sin token responde 403.
+          GITHUB_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           sh -c "$(curl -sSfL "https://release.anza.xyz/${SOLANA_VERSION}/install")"
           cargo install --git https://github.com/solana-foundation/anchor --tag "v${ANCHOR_VERSION}" avm --locked --force
-          avm install "$ANCHOR_VERSION"
+          # Si la verificación del binario no es posible, compila Anchor desde el código fuente.
+          avm install "$ANCHOR_VERSION" || avm install "$ANCHOR_VERSION" --from-source
 
       - name: Activar herramientas
         run: |
