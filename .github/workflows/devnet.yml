@@ -80,6 +80,24 @@ jobs:
           echo "Saldo: $(solana balance)"
           echo "Renta aproximada del programa ($bytes bytes): $(solana rent "$bytes" | head -1)"
 
+      # Si alguien envió SOL a la dirección del programa (p. ej. desde el faucet), esa cuenta
+      # queda como cuenta normal y el despliegue no puede crearla. Firmamos con el keypair del
+      # programa para devolver ese SOL a la wallet que paga el despliegue.
+      - name: Liberar la dirección del programa
+        run: |
+          acct="$(curl -sS https://api.devnet.solana.com -H 'content-type: application/json' \
+            -d "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"getAccountInfo\",\"params\":[\"$PROGRAM_ID\",{\"encoding\":\"base64\"}]}")"
+          owner="$(jq -r '.result.value.owner // empty' <<< "$acct")"
+          lamports="$(jq -r '.result.value.lamports // 0' <<< "$acct")"
+          if [ "$owner" = "11111111111111111111111111111111" ] && [ "$lamports" -gt 0 ]; then
+            echo "La dirección del programa tiene $lamports lamports como cuenta normal: se pasan a $(solana address)."
+            solana transfer --from "$KEYS/program.json" --fee-payer "$KEYS/program.json" \
+              "$(solana address)" ALL --allow-unfunded-recipient
+          else
+            echo "Nada que liberar (propietario: ${owner:-ninguno})."
+          fi
+          echo "Saldo para desplegar: $(solana balance)"
+
       - name: Desplegar
         run: |
           solana program deploy artifact/deploy/savia.so \
