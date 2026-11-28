@@ -1,0 +1,70 @@
+# Savia en producción (Oracle Cloud u otro VPS con Docker).
+#   cp deploy/env/api.env.example deploy/env/api.env   # y completar en el servidor
+#   cp deploy/env/web.env.example deploy/env/web.env
+#   docker compose -f docker-compose.prod.yml --env-file deploy/env/web.env up -d --build
+#
+# Los puertos se publican solo en 127.0.0.1: el Nginx del servidor (con TLS) es la única entrada.
+# No modifica nada fuera de este proyecto.
+
+name: savia
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: savia-api:latest
+    env_file: deploy/env/api.env
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: 512m
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-/}
+        VITE_SOLANA_RPC: ${VITE_SOLANA_RPC:-https://api.devnet.solana.com}
+        VITE_SOLANA_PROGRAM_ID: ${VITE_SOLANA_PROGRAM_ID:-}
+        VITE_SOLANA_MINT: ${VITE_SOLANA_MINT:-}
+        VITE_DEMO_SELLER_WALLET: ${VITE_DEMO_SELLER_WALLET:-}
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY:-}
+        VITE_POLLAR_API_KEY: ${VITE_POLLAR_API_KEY:-}
+    image: savia-web:latest
+    environment:
+      API_UPSTREAM: api:3000
+      CSP_CONNECT_EXTRA: ${CSP_CONNECT_EXTRA:-}
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${SAVIA_WEB_PORT:-8081}:80"
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
