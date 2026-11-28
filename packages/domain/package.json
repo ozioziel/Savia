@@ -1,0 +1,20 @@
+{
+  "name": "@savia/domain",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Reglas de negocio de Savia compartidas por la web y la API: ahorro, niveles, escrow, ofertas y pedidos.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2"
+  }
+}
