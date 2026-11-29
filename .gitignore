@@ -7,6 +7,7 @@ dist/
 # Secretos: nunca al repositorio
 .env
 .env.*
+*.env
 !.env.example
 *.keypair.json
 id.json

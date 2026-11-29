@@ -47,13 +47,17 @@ curl -s http://127.0.0.1:8081/api/health              # estado de cada integraci
 
 ## 4. Nginx del servidor y TLS
 
+Primero el certificado y después el sitio: si se habilita un archivo que apunta a un certificado inexistente, `nginx -t` falla. Con webroot, el sitio `default` (que ya sirve `/var/www/html` en el puerto 80) responde el reto de Let's Encrypt sin tocar la configuración:
+
 ```bash
-sudo cp deploy/nginx/savia.oziel.dev.conf /etc/nginx/sites-available/
-sudo ln -s /etc/nginx/sites-available/savia.oziel.dev.conf /etc/nginx/sites-enabled/
-# Primero el certificado (si tu Nginx aún no tiene uno para este subdominio):
-sudo certbot certonly --nginx -d savia.oziel.dev
+sudo certbot certonly --webroot -w /var/www/html -d savia.oziel.dev --dry-run   # prueba
+sudo certbot certonly --webroot -w /var/www/html -d savia.oziel.dev
+sudo cp deploy/nginx/savia.oziel.dev.conf /etc/nginx/sites-available/savia
+sudo ln -s /etc/nginx/sites-available/savia /etc/nginx/sites-enabled/savia
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+El archivo es compatible con nginx 1.18: no usa `http2 on`, ni `http2`, `ipv6only` o `default_server` en `listen`, que afectarían a los demás sitios del puerto.
 
 Si tu servidor usa otro esquema (Caddy, Traefik, `conf.d/`), solo necesitas que `savia.oziel.dev` haga proxy a `http://127.0.0.1:8081` con `X-Forwarded-Proto`.
 
