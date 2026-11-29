@@ -16,6 +16,16 @@ Emprendedor y proveedor, de punta a punta:
 6. **Envío**: el proveedor registra el envío con su referencia.
 7. **Recepción**: el emprendedor confirma, el pago se libera y el objeto aparece en su negocio 3D.
 
+## Pagos con QR (Pollar)
+
+Empezar un negocio ya es bastante difícil; la blockchain no debería ser otro obstáculo. Savia integra el SDK de React de Pollar para que crear una wallet sea tan simple como entrar con Google: el emprendedor recibe una wallet de Solana embebida, sin extensiones ni frases secretas.
+
+- **Cobrar con QR**: el proveedor (o el emprendedor que vende) muestra un QR de [Solana Pay](https://docs.solanapay.com/spec) con el monto y el concepto en USDC de Devnet. Lo lee Savia o cualquier wallet compatible (Phantom, Solflare).
+- **Pagar con QR**: se escanea con la cámara (o una foto, o el enlace pegado), se confirma y se paga en USDC desde la wallet de Google con `sendPayment` de Pollar.
+- Dónde está: menú de cuenta, panel de cada negocio y la franja «Cobra en persona con un QR» del proveedor.
+
+El escrow de los pedidos sigue firmándose con una wallet de navegador (Phantom/Solflare), porque una wallet embebida no firma instrucciones del programa de Savia.
+
 ## Monorepo
 
 | Carpeta | Qué es |

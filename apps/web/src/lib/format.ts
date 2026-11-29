@@ -21,9 +21,12 @@ export function date(iso: string) {
   return new Intl.DateTimeFormat(lang, { day: 'numeric', month: 'short', year: 'numeric' }).format(new Date(iso))
 }
 
+/** Hora del día si es de hoy; si no, también el día ("26 nov, 10:00"), para que un chat de varios días se lea en orden. */
 export function time(iso: string) {
   const lang = i18n.language?.startsWith('en') ? 'en-US' : 'es-BO'
-  return new Intl.DateTimeFormat(lang, { hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+  const d = new Date(iso)
+  const today = new Date().toDateString() === d.toDateString()
+  return new Intl.DateTimeFormat(lang, today ? { hour: '2-digit', minute: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).format(d)
 }
 
 export function shortSig(sig: string) {

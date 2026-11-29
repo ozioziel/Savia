@@ -2,7 +2,8 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { motion } from 'motion/react'
-import { ArrowRight, Check, Leaf, Lock, MapPin, MessageCircle, Plus, Send, ShieldCheck, Truck, Unlock, Users } from 'lucide-react'
+import { ArrowRight, Check, Leaf, Lock, MapPin, MessageCircle, Plus, QrCode, Send, ShieldCheck, Truck, Unlock, Users } from 'lucide-react'
+import { QrButton } from '../components/AppHeader'
 import { useDemo } from '../data/store'
 import { useL } from '../i18n'
 import { date, money, shortSig } from '../lib/format'
@@ -93,6 +94,14 @@ export function SupplierHome() {
         <div className="kpi"><dt>{t('prov.pendientes')}</dt><dd className="tabular">{money(held)}</dd><p className="mt-1 flex items-center gap-1.5 text-xs text-[var(--color-texto-2)]"><Lock size={12} aria-hidden /> Escrow · {solanaEnabled() ? 'Devnet' : t('tx.simulada')}</p></div>
         <div className="kpi"><dt>{t('prov.pedidosActivos')}</dt><dd className="tabular">{active.length}</dd></div>
       </dl>
+      <section className="qr-strip mt-6" aria-labelledby="qr-franja-t">
+        <span className="prov-next-ico" aria-hidden><QrCode size={20} /></span>
+        <div className="min-w-0">
+          <p id="qr-franja-t" className="font-display text-lg font-bold leading-snug">{t('qr.franjaT')}</p>
+          <p className="mt-0.5 text-sm text-[var(--color-texto-2)]">{t('qr.franjaP')}</p>
+        </div>
+        <QrButton mode="cobrar" className="btn btn-primario ml-auto" />
+      </section>
       <div className="mt-10 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-2">
         <section>
           <div className="mb-3 flex items-end justify-between gap-3">

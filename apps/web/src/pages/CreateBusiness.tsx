@@ -36,7 +36,7 @@ interface Answers {
 type PlanMode = 'ia' | 'parcial' | 'demo'
 interface Source { title: string; url: string; priceMinor: number; observedAt: string }
 interface Row { level: LText; name: LText; v: number; estimated: boolean; sources: Source[] }
-interface PlanResult { mode: PlanMode; kind: LText; levels: { title: LText; items: { name: LText; priceMinor: number; estimated: boolean; sources: Source[] }[] }[]; assumptions: string[] }
+interface PlanResult { mode: PlanMode; name?: string; kind: LText; levels: { title: LText; items: { name: LText; priceMinor: number; estimated: boolean; sources: Source[] }[] }[]; assumptions: string[] }
 
 const lvl = (es: string, en: string, v: number): Row => ({ level: { es, en }, name: { es, en }, v, estimated: true, sources: [] })
 /** Plantilla de ejemplo (sin IA): la ruta de la cafetería piloto. */
@@ -79,7 +79,9 @@ export default function CreateBusiness() {
   const habilidades = t('crear.habilidades', { returnObjects: true }) as string[]
   const recursos = t('crear.recursos', { returnObjects: true }) as string[]
   const cuandos = t('crear.cuandos', { returnObjects: true }) as string[]
-  const mentorQs = t('crear.mentor', { returnObjects: true }) as string[]
+  // Preguntas del mentor según la idea: las de café solo tienen sentido para una cafetería.
+  const isCafeIdea = /caf[eé]|coffee/i.test(a.idea) || a.sinIdea
+  const mentorQs = t(isCafeIdea ? 'crear.mentorCafe' : 'crear.mentor', { returnObjects: true }) as string[]
 
   const toggle = (key: 'habilidades' | 'recursos', i: number) =>
     setA((x) => ({ ...x, [key]: x[key].includes(i) ? x[key].filter((v) => v !== i) : [...x[key], i] }))
@@ -110,7 +112,9 @@ export default function CreateBusiness() {
     try {
       const { jobId } = await requestPlan(role, {
         idea: a.idea, sinIdea: a.sinIdea, city: a.ciudad, mode: a.modo, skills: a.habilidades.map((i) => habilidades[i]), resources: a.recursos.map((i) => recursos[i]),
-        capitalMinor: Math.round(Number(a.capital || 0) * 100), monthlyMinor: Math.round(Number(a.ahorro || 0) * 100), scope: a.alcance, when: cuandos[a.cuando], mentor: a.mentor.filter(Boolean),
+        capitalMinor: Math.round(Number(a.capital || 0) * 100), monthlyMinor: Math.round(Number(a.ahorro || 0) * 100), scope: a.alcance, when: cuandos[a.cuando],
+        // Pregunta y respuesta juntas: sin la pregunta, la IA no sabe a qué responde cada texto.
+        mentor: mentorQs.map((q, i) => (a.mentor[i]?.trim() ? `${q} ${a.mentor[i].trim()}`.slice(0, 300) : '')).filter(Boolean),
       })
       // Las fases de la web siguen a las del servidor (0 interpretar … 4 listo).
       const toDone = [1, 2, 3, 5, 6]
@@ -124,6 +128,7 @@ export default function CreateBusiness() {
           setRows(res.levels.flatMap((l) => l.items.map((it) => ({ level: l.title, name: it.name, v: it.priceMinor, estimated: it.estimated, sources: it.sources }))))
           setMode(res.mode)
           setKind(res.kind)
+          if (res.name) setName((n) => n.trim() ? n : res.name!)
           setAssumptions(res.assumptions)
           setPhase('plan')
           return

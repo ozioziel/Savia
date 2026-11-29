@@ -6,7 +6,9 @@ import type { Business, Conversation, Notice, Offer, Opportunity, Order } from '
   ficticios (dominios example.com) para no inventar precios de tiendas reales.
 */
 
-const now = new Date('2026-11-26T15:00:00Z').getTime()
+// Anclado a la hora en que se cargan los datos (redondeada): la historia de ejemplo siempre es
+// reciente y las ofertas pendientes no aparecen vencidas. Estable dentro de un mismo proceso.
+const now = Math.floor(Date.now() / 3_600_000) * 3_600_000
 const ago = (h: number) => new Date(now - h * 3600_000).toISOString()
 
 export const SELLER_DEMO = 'Tostadores del Valle'

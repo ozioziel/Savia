@@ -34,7 +34,10 @@
 }
 @supports not (backdrop-filter: blur(1px)) { .app-header { background: var(--color-superficie); } }
 .app-header-inner { display: flex; align-items: center; gap: 1.5rem; height: 64px; padding: 0 clamp(14px, 3vw, 36px); }
-.main-nav { display: flex; gap: .15rem; }
+.main-nav { display: flex; gap: .15rem; min-width: 0; }
+.main-nav .nav-link { white-space: nowrap; }
+/* Entre tablet y escritorio angosto, el menú del proveedor (5 enlaces) no debe empujar la cuenta fuera. */
+@media (min-width: 768px) and (max-width: 1199px) { .main-nav .nav-link { padding: 0 .7rem; } }
 .nav-link {
   position: relative; display: inline-flex; align-items: center; gap: .4rem; height: 40px; padding: 0 1rem; border-radius: 999px;
   color: var(--color-texto-2); font-weight: 500; transition: color 180ms, background-color 180ms;
@@ -200,7 +203,9 @@
 .goal-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--color-savia); box-shadow: 0 0 0 3px rgb(227 168 87 / .3); }
 
 /* Detalle: un solo panel breve; la escena respira. */
-.detail-panel { position: absolute; top: clamp(18px, 2.6vw, 30px); left: clamp(18px, 2.6vw, 30px); width: 320px; padding: 1.25rem 1.35rem 1.35rem; }
+.detail-panel { position: absolute; top: clamp(18px, 2.6vw, 30px); left: clamp(18px, 2.6vw, 30px); width: 320px; padding: 1.25rem 1.35rem 1.35rem; max-height: calc(100% - 175px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.qr-mini { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 36px; padding: 0 .6rem; border-radius: 999px; font-size: .82rem; font-weight: 600; white-space: nowrap; border: 1px dashed rgb(173 128 69 / .6); color: var(--color-texto); transition: background-color 160ms; }
+.qr-mini:hover { background: rgb(173 128 69 / .1); }
 .back-link { display: inline-flex; align-items: center; gap: .35rem; font-size: .85rem; color: var(--color-texto-2); }
 .back-link:hover { color: var(--color-acento-texto); }
 .money-hero { font-family: var(--font-display); font-size: 2.5rem; font-weight: 700; line-height: 1.05; }

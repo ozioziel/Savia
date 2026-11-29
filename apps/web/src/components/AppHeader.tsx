@@ -1,13 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
-import { ArrowLeftRight, Bell, ChevronDown, Languages, LogOut, RotateCcw, Wallet } from 'lucide-react'
+import { ArrowLeftRight, Bell, ChevronDown, Languages, LogOut, QrCode, RotateCcw, ScanLine, Wallet } from 'lucide-react'
 import { Logo, DemoTag } from './ui'
 import { useDemo } from '../data/store'
 import { SELLER_DEMO } from '../data/mock'
 
 const POLLAR_KEY = import.meta.env.VITE_POLLAR_API_KEY as string | undefined
 const PollarShell = lazy(() => import('./PollarWallet'))
+// Sin Pollar, el diálogo de QR se monta solo (cobra con la wallet de navegador o la del proveedor demo).
+const QrPayments = lazy(() => import('./QrPayments'))
+import { useQr } from '../data/qr'
 const initials = (n: string) => n.split(/s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('') || 'S'
 import { useL } from '../i18n'
 import { time } from '../lib/format'
@@ -74,9 +77,10 @@ function AccountMenu() {
   const en = i18n.language?.startsWith('en')
   const supplier = role === 'proveedor'
   const name = me ? (me.supplierName ?? me.displayName ?? t('nav.cuenta')) : supplier ? SELLER_DEMO : t('nav.perfilEmp')
-  // Pollar se carga al abrir el menú la primera vez y queda montado (su modal vive fuera del menú).
+  // Pollar se carga al abrir el menú (o un diálogo de QR) la primera vez y queda montado.
+  const qrMode = useQr((s) => s.mode)
   const [pollarOn, setPollarOn] = useState(false)
-  useEffect(() => { if (open && POLLAR_KEY) setPollarOn(true) }, [open])
+  useEffect(() => { if ((open || qrMode) && POLLAR_KEY) setPollarOn(true) }, [open, qrMode])
   const menu = (pollarSlot: ReactNode) => (
     <div className="relative" ref={ref}>
       <button type="button" className="account-btn" aria-expanded={open} aria-haspopup="menu" onClick={() => setOpen((o) => !o)}>
@@ -117,9 +121,15 @@ function AccountMenu() {
       )}
     </div>
   )
-  return POLLAR_KEY && pollarOn
-    ? <Suspense fallback={menu(null)}><PollarShell apiKey={POLLAR_KEY} onAddress={setPollarWallet} render={menu} /></Suspense>
-    : menu(null)
+  if (POLLAR_KEY && pollarOn) return <Suspense fallback={menu(null)}><PollarShell apiKey={POLLAR_KEY} onAddress={setPollarWallet} render={menu} /></Suspense>
+  return <>{menu(null)}{!POLLAR_KEY && qrMode && <Suspense fallback={null}><QrPayments bridge={null} /></Suspense>}</>
+}
+
+/** Botón para abrir el diálogo de QR desde cualquier pantalla. */
+export function QrButton({ mode, className = 'btn btn-sereno' }: { mode: 'cobrar' | 'pagar'; className?: string }) {
+  const { t } = useTranslation()
+  const Icon = mode === 'cobrar' ? QrCode : ScanLine
+  return <button type="button" className={className} onClick={() => useQr.getState().open(mode)}><Icon size={16} aria-hidden />{t(mode === 'cobrar' ? 'qr.cobrar' : 'qr.pagar')}</button>
 }
 
 export default function AppHeader({ supplier = false }: { supplier?: boolean }) {
@@ -154,7 +164,7 @@ export default function AppHeader({ supplier = false }: { supplier?: boolean }) 
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
-          <span className="hidden md:inline-flex"><DemoTag long /></span>
+          <span className="hidden xl:inline-flex"><DemoTag long /></span>
           <BellMenu />
           <AccountMenu />
         </div>

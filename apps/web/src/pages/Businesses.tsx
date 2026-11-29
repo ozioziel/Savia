@@ -16,6 +16,7 @@ import { registerLabel } from '../scenes/labels'
 import type { AssetKey, Business, PlanItem } from '../data/types'
 import { SELLER_DEMO } from '../data/mock'
 import { solanaEnabled } from '../data/solana'
+import { QrButton } from '../components/AppHeader'
 
 function savedOf(b: Business) {
   return b.vault.depositedMinor - b.vault.withdrawnMinor
@@ -183,6 +184,10 @@ export function BusinessDetail() {
         <div className="mt-4 grid grid-cols-2 gap-2">
           <button type="button" className="btn btn-primario" disabled={busy} onClick={() => setModal({ kind: 'ahorrar' })}><ArrowDownToLine size={16} aria-hidden />{t('negocio.ahorrar')}</button>
           <button type="button" className="btn btn-sereno" disabled={busy || b.vault.availableMinor <= 0} onClick={() => setModal({ kind: 'retirar' })}><ArrowUpFromLine size={16} aria-hidden />{t('negocio.retirar')}</button>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <QrButton mode="pagar" className="qr-mini" />
+          <QrButton mode="cobrar" className="qr-mini" />
         </div>
         {b.scene !== 'cafe' && <p className="mt-4 text-sm text-[var(--color-texto-2)]">{t('negocio.sinEscena')}</p>}
       </section>
