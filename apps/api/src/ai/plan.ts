@@ -29,6 +29,8 @@ const lText = z.object({ es: z.string().min(1).max(120), en: z.string().min(1).m
 
 /** Lo que debe devolver el modelo (validado; si no cumple, se usa la plantilla). */
 export const draftSchema = z.object({
+  /** Nombre comercial sugerido; la persona puede cambiarlo antes de aceptar. */
+  name: z.string().trim().min(2).max(60).optional().catch(undefined),
   kind: lText,
   levels: z.array(z.object({
     title: lText,
@@ -50,6 +52,7 @@ export interface PlanResultItem { name: L; quantity: number; priceMinor: number;
 export interface PlanResult {
   /** ia: Groq + Firecrawl reales · parcial: IA sin búsqueda de precios · demo: plantilla sin claves. */
   mode: 'ia' | 'parcial' | 'demo'
+  name?: string
   kind: L
   levels: { title: L; items: PlanResultItem[] }[]
   assumptions: string[]
@@ -84,28 +87,47 @@ export function templateDraft(input: PlanInput): Draft {
   }
 }
 
-/** Precio en centavos de USD a partir de lo observado; convierte bolivianos con el tipo indicado. */
-export function toUsdMinor(price: number, currency: string, bobPerUsd: number): number | null {
-  const c = currency.toUpperCase()
+// Dominios de países cuyo "$" es moneda local (peso), no dólar.
+const LOCAL_DOLLAR_TLD = /\.(cl|ar|mx|co|uy)$/i
+
+/**
+  Precio en centavos de USD a partir de lo observado; convierte bolivianos con el tipo indicado.
+  Un "$" suelto es ambiguo: en una tienda .bo se toma como bolivianos y en .cl/.ar/.mx/.co/.uy se descarta.
+*/
+export function toUsdMinor(price: number, currency: string, bobPerUsd: number, url?: string): number | null {
+  const c = currency.trim().toUpperCase()
   if (!Number.isFinite(price) || price <= 0) return null
-  if (c === 'USD' || c === '$' || c === 'US$') return Math.round(price * 100)
-  if (c === 'BOB' || c === 'BS' || c === 'BS.') return Math.round((price / bobPerUsd) * 100)
+  let host = ''
+  try { host = url ? new URL(url).hostname : '' } catch { host = '' }
+  const bob = (p: number) => Math.round((p / bobPerUsd) * 100)
+  if (c === 'BOB' || c === 'BS' || c === 'BS.') return bob(price)
+  if (c === '$') {
+    if (host.endsWith('.bo')) return bob(price)
+    if (LOCAL_DOLLAR_TLD.test(host)) return null
+    return Math.round(price * 100)
+  }
+  if (c === 'USD' || c === 'US$') return Math.round(price * 100)
   return null
 }
 
 const median = (xs: number[]) => { const s = [...xs].sort((a, b) => a - b); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : Math.round((s[m - 1] + s[m]) / 2) }
 
-/** Presupuesto determinista: mediana de precios observados por unidad × cantidad, o estimación marcada. */
+/** Un precio observado fuera de 1/4×–4× la estimación casi siempre es otra moneda u otro producto. */
+export const PLAUSIBLE_FACTOR = 4
+const plausible = (minor: number, estimateUsd: number) =>
+  estimateUsd <= 0 || (minor >= (estimateUsd * 100) / PLAUSIBLE_FACTOR && minor <= estimateUsd * 100 * PLAUSIBLE_FACTOR)
+
+/** Presupuesto determinista: mediana de precios observados (plausibles) por unidad × cantidad, o estimación marcada. */
 export function buildPlan(draft: Draft, observed: Map<string, Source[]>, mode: PlanResult['mode']): PlanResult {
   let sourceCount = 0
   const levels = draft.levels.map((l) => ({
     title: l.title,
     items: l.items.map((i) => {
-      const sources = observed.get(i.query) ?? []
+      const sources = (observed.get(i.query) ?? []).filter((s) => plausible(s.priceMinor, i.estimateUsd))
       sourceCount += sources.length
       const unit = sources.length ? median(sources.map((x) => x.priceMinor)) : Math.round(i.estimateUsd * 100)
       return { name: i.name, quantity: i.quantity, priceMinor: unit * i.quantity, estimated: sources.length === 0, sources }
     }),
   }))
-  return { mode, kind: draft.kind, levels, assumptions: draft.assumptions, sourceCount }
+  return { mode, ...(draft.name ? { name: draft.name } : {}), kind: draft.kind, levels, assumptions: draft.assumptions, sourceCount }
 }

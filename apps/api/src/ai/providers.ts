@@ -9,8 +9,8 @@ import { draftSchema, type Draft, type PlanInput, type Source, toUsdMinor } from
 
 const SYSTEM = `Eres el planificador de Savia, una incubadora para jóvenes emprendedores de Latinoamérica.
 Devuelves SOLO JSON con esta forma:
-{"kind":{"es":"","en":""},"levels":[{"title":{"es":"","en":""},"items":[{"name":{"es":"","en":""},"quantity":1,"query":"","estimateUsd":0}]}],"assumptions":[""]}
-Reglas: 3 a 5 niveles ordenados de lo indispensable para empezar a vender a lo que puede esperar; 1 a 3 objetos por nivel;
+{"name":"","kind":{"es":"","en":""},"levels":[{"title":{"es":"","en":""},"items":[{"name":{"es":"","en":""},"quantity":1,"query":"","estimateUsd":0}]}],"assumptions":[""]}
+Reglas: "name" es un nombre comercial corto, cálido y original para el negocio (2 a 4 palabras, sin marcas registradas); 3 a 5 niveles ordenados de lo indispensable para empezar a vender a lo que puede esperar; 1 a 3 objetos por nivel;
 "query" es una búsqueda corta para encontrar el producto en tiendas del país (en su idioma);
 "estimateUsd" es un precio unitario prudente en USD; no prometas ganancias ni rentabilidad; nada de datos personales.`
 
@@ -40,7 +40,7 @@ export async function firecrawlPrices(key: string, query: string, city: string, 
       limit,
       sources: ['web'],
       scrapeOptions: {
-        formats: [{ type: 'json', prompt: 'Precio de venta del producto principal de la página y su moneda (USD o BOB). Si no hay precio visible, omite price.', schema: { type: 'object', properties: { price: { type: 'number' }, currency: { type: 'string' }, productName: { type: 'string' } } } }],
+        formats: [{ type: 'json', prompt: 'Precio de venta del producto principal de la página. En currency pon el código ISO de la moneda tal como la muestra la página: BOB si dice Bs o Bs., USD solo si dice USD, US$ o dólares, o el código local (CLP, ARS, MXN, PEN…). Si solo ves "$" sin más contexto, pon "$". Si no hay precio visible, omite price.', schema: { type: 'object', properties: { price: { type: 'number' }, currency: { type: 'string' }, productName: { type: 'string' } } } }],
         onlyMainContent: true,
         timeout: 20_000,
       },
@@ -56,7 +56,7 @@ export async function firecrawlPrices(key: string, query: string, city: string, 
     const url = r.url ?? r.metadata?.sourceURL
     const parsed = extracted.safeParse(r.json)
     if (!url || !/^https?:\/\//.test(url) || !parsed.success) continue
-    const minor = toUsdMinor(parsed.data.price, parsed.data.currency, bobPerUsd)
+    const minor = toUsdMinor(parsed.data.price, parsed.data.currency, bobPerUsd, url)
     if (minor === null) continue
     out.push({ title: (parsed.data.productName ?? r.title ?? r.metadata?.title ?? url).slice(0, 160), url, priceMinor: minor, currency: parsed.data.currency.toUpperCase(), originalPrice: parsed.data.price, observedAt: now })
   }
