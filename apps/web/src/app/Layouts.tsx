@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { SaviaLoader } from '../components/brand'
 import { Navigate, Outlet, useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import AppHeader from '../components/AppHeader'
@@ -27,6 +28,21 @@ function useLiveSync() {
   }, [sync])
 }
 
+/**
+ * Velo de arranque: con API, cubre la vista hasta que llega el estado real (así no destella la
+ * copia guardada o de ejemplo) y luego se desvanece. Si la red tarda, a los 8 s se retira igual.
+ */
+function BootVeil() {
+  const synced = useDemo((s) => s.synced)
+  const [gone, setGone] = useState(!apiEnabled() || synced)
+  const [timedOut, setTimedOut] = useState(false)
+  const done = synced || timedOut
+  useEffect(() => { const id = setTimeout(() => setTimedOut(true), 8000); return () => clearTimeout(id) }, [])
+  useEffect(() => { if (done) { const id = setTimeout(() => setGone(true), 750); return () => clearTimeout(id) } }, [done])
+  if (gone) return null
+  return <div className={`boot-veil ${done ? 'is-done' : ''}`}><SaviaLoader /></div>
+}
+
 /** Marco de la app del emprendedor: cabecera, transición shoji y estado de transacciones. */
 export function AppLayout() {
   const role = useDemo((s) => s.role)
@@ -38,6 +54,7 @@ export function AppLayout() {
       <AppHeader />
       <ShojiTransition />
       <Outlet />
+      <BootVeil />
       <TxToast />
       <ArrivedBanner />
     </div>
@@ -53,6 +70,7 @@ export function SupplierLayout() {
       <AppHeader supplier />
       <ShojiTransition />
       <Outlet />
+      <BootVeil />
       <TxToast />
     </div>
   )

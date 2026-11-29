@@ -59,8 +59,16 @@ const boot = authEnabled()
   ? initAuth((s) => { if (!s && useDemo.getState().me) useDemo.getState().signOut() }).catch(() => undefined)
   : Promise.resolve()
 
-void boot.then(() => createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <RouterProvider router={router} />
-  </StrictMode>,
-))
+void boot.then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <RouterProvider router={router} />
+    </StrictMode>,
+  )
+  // La pantalla de carga de index.html se desvanece cuando la app ya pintó su primer cuadro.
+  const splash = document.getElementById('splash')
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    splash?.classList.add('is-done')
+    setTimeout(() => splash?.remove(), 700)
+  }))
+})

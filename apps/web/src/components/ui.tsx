@@ -2,15 +2,13 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import type { ItemState } from '../data/types'
+import { SaviaMark } from './brand'
 
-/** Marca: una gota de savia que nace de una veta. */
+/** Marca: la casa de Savia con sus brotes, junto al nombre. */
 export function Logo({ className = '' }: { className?: string }) {
   return (
     <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <svg viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
-        <path d="M32 6c9 14 16 23 16 32a16 16 0 0 1-32 0c0-9 7-18 16-32z" fill="var(--color-savia)" />
-        <path d="M32 22v34M32 38l-7-6M32 47l7-6" stroke="var(--color-sumi)" strokeWidth="3" strokeLinecap="round" fill="none" />
-      </svg>
+      <SaviaMark size={24} className="logo-mark" />
       <span className="font-display text-[1.35rem] font-bold tracking-[0.02em]">Savia</span>
     </span>
   )

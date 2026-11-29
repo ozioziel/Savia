@@ -42,6 +42,8 @@ interface DemoState extends View {
   /** Wallet de Solana creada con Pollar (Google): para recibir; el escrow firma con Phantom/Solflare. */
   setPollarWallet: (address: string) => void
   sync: () => Promise<void>
+  /** Ya llegó (o falló) la primera respuesta de la API en esta sesión. No se guarda. */
+  synced: boolean
   deposit: (businessId: string, minor: number) => Promise<void>
   withdraw: (businessId: string, minor: number) => Promise<void>
   fundEscrow: (businessId: string, itemId: string, amountMinor: number, seller: string) => Promise<void>
@@ -138,10 +140,11 @@ export const useDemo = create<DemoState>()(
         signOut: () => { set({ role: null, me: null }); void signOutAuth() },
         connectWallet: async () => { const a = solanaEnabled() ? await walletAddress(true) : null; set({ wallet: a ? `${a.slice(0, 4)}…${a.slice(-4)}` : 'demo' }) },
         setPollarWallet: (a) => { if (!get().wallet || get().wallet === 'demo') set({ wallet: `${a.slice(0, 4)}…${a.slice(-4)}` }) },
+        synced: false,
         sync: async () => {
           const { role } = get()
           if (!apiEnabled() || !role) return
-          try { set({ ...(await fetchState(role)) }) } catch { /* sin red: se mantiene la última vista */ }
+          try { set({ ...(await fetchState(role)), synced: true }) } catch { set({ synced: true }) /* sin red: se mantiene la última vista */ }
         },
 
         deposit: (businessId, minor) => money('deposito', businessId, minor, { type: 'deposit', businessId, amountMinor: minor }).catch(() => undefined),

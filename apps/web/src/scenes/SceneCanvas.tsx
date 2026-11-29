@@ -7,6 +7,7 @@ import { ToneMappingMode } from 'postprocessing'
 import { sceneTime } from './reveal'
 import { dprCap, type Quality } from '../lib/quality'
 import { usePageVisible } from '../lib/hooks'
+import { SaviaLoader } from '../components/brand'
 
 /** Avanza el reloj compartido; con movimiento reducido el mundo queda quieto. */
 function Ticker({ still }: { still: boolean }) {
@@ -115,7 +116,7 @@ export default function SceneCanvas({ quality, reduced, fallback, children, fog 
     <GLBoundary fallback={fallback}>
       <div className={className} aria-hidden="true">
         {/* Velo de neblina mientras la escena prepara sus shaders: nunca un hueco vacío. */}
-        <div className={`scene-loading ${ready ? 'is-ready' : ''}`}><span /></div>
+        <div className={`scene-loading ${ready ? 'is-ready' : ''}`}><SaviaLoader /></div>
         <Canvas
           shadows={light === 'golden' ? true : quality === 'high' ? 'soft' : false}
           dpr={[1, dprCap()]}

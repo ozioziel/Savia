@@ -1,7 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#181714"/>
-  <!-- Una gota de savia que nace de una veta -->
-  <path d="M32 12c7 11 12 18 12 25a12 12 0 0 1-24 0c0-7 5-14 12-25z" fill="#D49A4E"/>
-  <path d="M32 24v26" stroke="#30251C" stroke-width="2.4" stroke-linecap="round"/>
-  <path d="M32 36l-6-5M32 43l6-5" stroke="#30251C" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Marca de Savia: casa de techo curvo con brotes, sobre fondo crema. -->
+  <rect width="64" height="64" rx="14" fill="#f6efe3"/>
+  <svg x="3" y="14" width="58" height="36" viewBox="190 300 880 480">
+    <g fill="#a67c41">
+      <rect x="285" y="728" width="682" height="40"/>
+      <path fill-rule="evenodd" d="M338 525 H915 V718 H680 V590 H572 V718 H338 Z M380 560 h21 v132 h-21 Z M419 560 h21 v132 h-21 Z M458 560 h21 v132 h-21 Z M497 560 h21 v132 h-21 Z M734 560 h21 v132 h-21 Z M773 560 h21 v132 h-21 Z M812 560 h21 v132 h-21 Z M851 560 h21 v132 h-21 Z"/>
+      <path d="M498 340 H755 C820 400 920 470 1032 492 C1018 508 1000 515 985 515 H268 C252 515 232 508 216 492 C330 470 432 400 498 340 Z"/>
+      <path d="M465 312 H790 L785 340 H470 Z"/>
+    </g>
+  </svg>
 </svg>

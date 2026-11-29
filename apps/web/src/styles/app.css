@@ -386,10 +386,15 @@
   transition: opacity 900ms var(--ease-brisa);
 }
 .scene-loading.is-ready { opacity: 0; }
-.scene-loading span {
-  width: 72px; height: 72px; border-radius: 50%; border: 1.5px solid var(--color-savia); opacity: 0;
-  animation: onda 2.6s var(--ease-brisa) infinite;
-}
+.scene-loading.is-ready .savia-loader * { animation-play-state: paused; }
+
+/* Velo de arranque mientras llega el estado real de la API (sin destellos de datos de ejemplo). */
+.boot-veil { position: fixed; inset: 64px 0 0; z-index: 40; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 50%, #fbf6ee 0%, #efe6d8 70%, #e8ddcc 100%); transition: opacity 700ms var(--ease-brisa); }
+.boot-veil.is-done { opacity: 0; pointer-events: none; }
+
+/* El logo dorado se aclara sobre la cabecera oscura. */
+.app-header .logo-mark :is(path, rect) { fill: var(--oro-claro); }
+.app-header .logo-mark path[stroke] { fill: none; stroke: var(--oro-claro); }
 
 /* ─────────── Placas sobre las casas (mundo) ─────────── */
 .plaque {

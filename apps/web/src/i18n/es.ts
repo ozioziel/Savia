@@ -407,6 +407,9 @@ const es = {
       en_disputa: 'En disputa',
     },
   },
+  carga: {
+    frases: ['Preparando tu jardín…', 'Levantando tus negocios…', 'Encendiendo las ventanas…', 'Regando los brotes…'],
+  },
   qr: {
     cobrar: 'Cobrar con QR',
     pagar: 'Pagar con QR',

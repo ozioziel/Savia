@@ -409,6 +409,9 @@ const en: Dict = {
       en_disputa: 'In dispute',
     },
   },
+  carga: {
+    frases: ['Preparing your garden…', 'Raising your businesses…', 'Turning on the windows…', 'Watering the sprouts…'],
+  },
   qr: {
     cobrar: 'Get paid with QR',
     pagar: 'Pay with QR',

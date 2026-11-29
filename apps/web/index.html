@@ -3,12 +3,79 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#181714" />
+    <meta name="theme-color" content="#2a221b" />
     <meta name="description" content="Savia convierte el costo real de empezar un negocio en metas de ahorro por niveles, protege cada compra en Solana y muestra tu local equipándose en 3D." />
+    <meta property="og:title" content="Savia — Ahorra con calma, construye con propósito" />
+    <meta property="og:description" content="Incubadora financiera gamificada: plan con IA y precios reales, ahorro en bóvedas de Solana, pagos protegidos y con QR, y tu negocio creciendo en 3D." />
+    <meta property="og:image" content="/brand/savia-logo.webp" />
+    <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href="/savia.svg" />
     <title>Savia — Ahorra con calma, construye con propósito</title>
+    <style>
+      /* Pantalla de carga de Savia (la usan el arranque y el componente SaviaLoader). */
+      .savia-splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: radial-gradient(60% 50% at 50% 48%, #fbf6ee 0%, #efe6d8 65%, #e6d9c4 100%); transition: opacity 600ms cubic-bezier(.22,.8,.25,1); }
+      .savia-splash.is-done { opacity: 0; pointer-events: none; }
+      .savia-loader { position: relative; display: grid; justify-items: center; gap: .35rem; padding: 1rem; color: #2a221b; }
+      .savia-loader.is-noche { color: #f6efe3; }
+      .savia-loader-sun { position: absolute; top: -6%; left: 50%; width: 220px; height: 220px; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, rgb(242 196 119 / .55), rgb(242 196 119 / 0) 68%); animation: ld-sun 3.6s cubic-bezier(.22,.8,.25,1) infinite; }
+      .savia-loader-mark { position: relative; width: min(220px, 52vw); height: auto; overflow: visible; }
+      .savia-loader-word { position: relative; margin: .2rem 0 0; font: 700 1.6rem/1 "Shippori Mincho B1", "Iowan Old Style", Georgia, serif; letter-spacing: .02em; animation: ld-word 3.6s cubic-bezier(.22,.8,.25,1) infinite; }
+      .savia-loader-text { position: relative; margin: .2rem 0 0; font: 500 .9rem/1.4 "Zen Kaku Gothic New", system-ui, sans-serif; opacity: .72; animation: ld-text 2.2s ease both; }
+      .savia-loader-mark :is(.ld-base, .ld-body, .ld-roof, .ld-sprout, .ld-lights rect) { transform-box: fill-box; }
+      .ld-base { transform-origin: 50% 50%; animation: ld-base 3.6s cubic-bezier(.22,.8,.25,1) infinite; }
+      .ld-body { transform-origin: 50% 100%; animation: ld-body 3.6s cubic-bezier(.22,.8,.25,1) infinite; }
+      .ld-roof { transform-origin: 50% 100%; animation: ld-roof 3.6s cubic-bezier(.34,1.4,.5,1) infinite; }
+      .ld-sprout { transform-origin: 50% 100%; animation: ld-sprout 3.6s cubic-bezier(.34,1.5,.5,1) infinite; }
+      /* El grupo se apaga junto con la casa; cada ventana solo se enciende (escalonada por su retraso). */
+      .ld-lights { animation: ld-lights 3.6s ease infinite; }
+      .ld-lights rect { opacity: 0; animation: ld-light 3.6s ease infinite; }
+      @keyframes ld-base { 0% { transform: scaleX(0); opacity: 0 } 12%, 86% { transform: scaleX(1); opacity: 1 } 100% { opacity: 0 } }
+      @keyframes ld-body { 0%, 8% { transform: translateY(18%) scaleY(.6); opacity: 0 } 24%, 86% { transform: none; opacity: 1 } 100% { opacity: 0 } }
+      @keyframes ld-roof { 0%, 22% { transform: translateY(-60%); opacity: 0 } 38%, 86% { transform: none; opacity: 1 } 100% { opacity: 0 } }
+      @keyframes ld-sprout { 0%, 40% { transform: scale(0); opacity: 0 } 54%, 86% { transform: none; opacity: 1 } 100% { opacity: 0 } }
+      @keyframes ld-lights { 0%, 28% { opacity: 0 } 34%, 84% { opacity: 1 } 96%, 100% { opacity: 0 } }
+      @keyframes ld-light { 0% { opacity: 0 } 6%, 100% { opacity: .95 } }
+      @keyframes ld-sun { 0%, 30% { opacity: 0; transform: translateX(-50%) scale(.7) } 60%, 84% { opacity: 1; transform: translateX(-50%) scale(1) } 100% { opacity: 0 } }
+      @keyframes ld-word { 0%, 30% { opacity: 0; transform: translateY(6px) } 48%, 86% { opacity: 1; transform: none } 100% { opacity: 0 } }
+      @keyframes ld-text { from { opacity: 0; transform: translateY(4px) } to { opacity: .72; transform: none } }
+      @media (prefers-reduced-motion: reduce) {
+        .savia-loader *, .savia-loader-mark * { animation: none !important; }
+        .ld-lights { opacity: 1; }
+        .ld-lights rect { opacity: .95; }
+      }
+    </style>
   </head>
   <body>
+    <!-- Se ve mientras carga el JavaScript; main.tsx lo desvanece al montar la app. -->
+    <div id="splash" class="savia-splash" role="status" aria-label="Cargando Savia">
+      <div class="savia-loader">
+        <div class="savia-loader-sun"></div>
+        <svg viewBox="190 300 880 480" class="savia-loader-mark" aria-hidden="true">
+          <rect class="ld-base" x="285" y="728" width="682" height="40" fill="#a67c41" />
+          <path class="ld-body" fill="#a67c41" fill-rule="evenodd" d="M338 525 H915 V718 H680 V590 H572 V718 H338 Z M380 560 h21 v132 h-21 Z M419 560 h21 v132 h-21 Z M458 560 h21 v132 h-21 Z M497 560 h21 v132 h-21 Z M734 560 h21 v132 h-21 Z M773 560 h21 v132 h-21 Z M812 560 h21 v132 h-21 Z M851 560 h21 v132 h-21 Z" />
+          <g class="ld-lights" fill="#f2c477">
+            <rect x="380" y="560" width="21" height="132" style="animation-delay:.95s" /><rect x="419" y="560" width="21" height="132" style="animation-delay:1.02s" />
+            <rect x="458" y="560" width="21" height="132" style="animation-delay:1.09s" /><rect x="497" y="560" width="21" height="132" style="animation-delay:1.16s" />
+            <rect x="734" y="560" width="21" height="132" style="animation-delay:1.23s" /><rect x="773" y="560" width="21" height="132" style="animation-delay:1.3s" />
+            <rect x="812" y="560" width="21" height="132" style="animation-delay:1.37s" /><rect x="851" y="560" width="21" height="132" style="animation-delay:1.44s" />
+          </g>
+          <g class="ld-roof">
+            <path d="M498 340 H755 C820 400 920 470 1032 492 C1018 508 1000 515 985 515 H268 C252 515 232 508 216 492 C330 470 432 400 498 340 Z" fill="#a67c41" />
+            <path d="M465 312 H790 L785 340 H470 Z" fill="#a67c41" />
+          </g>
+          <g class="ld-sprout">
+            <path d="M241 768 V672 Q240 660 236 650" stroke="#a67c41" stroke-width="6" stroke-linecap="round" fill="none" />
+            <path d="M240 706 Q216 678 196 673 Q205 701 240 706 Z" fill="#a67c41" /><path d="M243 713 Q263 690 289 688 Q273 713 243 713 Z" fill="#a67c41" /><path d="M237 668 Q241 641 266 632 Q265 660 237 668 Z" fill="#a67c41" />
+          </g>
+          <g transform="translate(1252 0) scale(-1 1)"><g class="ld-sprout">
+            <path d="M241 768 V672 Q240 660 236 650" stroke="#a67c41" stroke-width="6" stroke-linecap="round" fill="none" />
+            <path d="M240 706 Q216 678 196 673 Q205 701 240 706 Z" fill="#a67c41" /><path d="M243 713 Q263 690 289 688 Q273 713 243 713 Z" fill="#a67c41" /><path d="M237 668 Q241 641 266 632 Q265 660 237 668 Z" fill="#a67c41" />
+          </g></g>
+        </svg>
+        <p class="savia-loader-word">Savia</p>
+        <p class="savia-loader-text">Ahorra con calma, construye con propósito</p>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
