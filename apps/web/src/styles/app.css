@@ -225,7 +225,10 @@
 }
 
 /* ─────────── Crear negocio ─────────── */
-.world-overlay.is-create { display: grid; align-items: center; overflow: auto; }
+/* Centrado con margen automático: si la tarjeta (el plan largo) es más alta que la pantalla,
+   empieza arriba y se desplaza entera; con align-items:center la parte superior quedaba cortada. */
+.world-overlay.is-create { display: grid; align-items: start; overflow: auto; }
+.world-overlay.is-create > .create-card { margin-block: auto; }
 .create-panel { width: min(580px, 100%); padding: clamp(1.4rem, 3vw, 2.2rem); }
 .steps { display: flex; gap: 6px; margin-top: .8rem; }
 .steps li { flex: 1; height: 4px; border-radius: 4px; background: rgb(48 37 28 / .1); transition: background-color 300ms; }

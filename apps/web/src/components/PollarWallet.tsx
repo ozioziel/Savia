@@ -1,6 +1,8 @@
 import { useEffect, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PollarProvider, usePollar, WalletButton } from '@pollar/react'
+// Estilos del modal de Pollar (todos bajo .pollar-*): viajan en este chunk diferido.
+import '@pollar/react/styles.css'
 import { KeyRound } from 'lucide-react'
 
 /*
